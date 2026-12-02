@@ -7,10 +7,12 @@ Deployment replica count.
 
 ## Requirements and local cluster
 
-Install `kubectl` and Docker Desktop. On Windows, start Docker Desktop and
-enable Kubernetes in **Settings > Kubernetes**, or install Minikube and run
-`minikube start --driver=docker`. On Ubuntu, install Docker Engine, kubectl,
-and Minikube, then run `minikube start --driver=docker`.
+Install [kubectl](https://kubernetes.io/docs/tasks/tools/) and Docker.
+For a local cluster, install [Minikube](https://minikube.sigs.k8s.io/docs/start/).
+On Windows, start Docker Desktop and enable Kubernetes in **Settings >
+Kubernetes**, or run `minikube start --driver=docker`. On Ubuntu, install
+Docker Engine, kubectl, and Minikube, then run
+`minikube start --driver=docker`.
 
 Check that the cluster is ready with `kubectl cluster-info`. Commands below
 work in PowerShell and Ubuntu terminals (file names differ only by optional

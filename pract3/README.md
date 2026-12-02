@@ -7,9 +7,10 @@ stop it, and remove it.
 
 ## Install Docker
 
-**Windows:** Install Docker Desktop for Windows, start Docker Desktop, and
-ensure it is using Linux containers. In PowerShell, check `docker version`.
-Docker Desktop may require WSL 2; follow its installer prompts if asked.
+**Windows:** Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/),
+start Docker Desktop, and ensure it is using Linux containers. In PowerShell,
+check `docker version`. Docker Desktop may require WSL 2; follow its installer
+prompts if asked.
 
 **Ubuntu:** The quickest package-based setup is:
 

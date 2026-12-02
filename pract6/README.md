@@ -1,19 +1,38 @@
-# Practical 6: RESTful APIs
+# Practical 6: RESTful APIs with FastAPI
 
 ## Aim
 
-Run and test a REST API for a small items service. It demonstrates GET, POST,
-and DELETE using JSON. Data is held in memory and resets when the server stops.
-The implementation uses only Python's standard library.
+Build and test a REST API for an items microservice. FastAPI validates JSON
+requests and automatically provides interactive API documentation at
+`/docs`. This example stores items in memory; data resets when the server
+stops.
 
-## Run the API
+## Install and run on Windows
 
-**Windows PowerShell:** From this folder, run `py -3 .\app.py` (or
-`python .\app.py`).
+Open PowerShell in this folder:
 
-**Ubuntu terminal:** From this folder, run `python3 app.py`.
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app:app --reload
+```
 
-Keep the server running. In another terminal, try these requests.
+## Install and run on Ubuntu
+
+Open a terminal in this folder:
+
+```bash
+sudo apt update
+sudo apt install -y python3-venv
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python -m uvicorn app:app --reload
+```
+
+The server listens at `http://127.0.0.1:8000`. Open
+`http://127.0.0.1:8000/docs` to try the endpoints in Swagger UI.
+
+## Test from another terminal
 
 **Windows PowerShell**
 
@@ -33,7 +52,8 @@ curl http://localhost:8000/items/1
 curl -X DELETE http://localhost:8000/items/1
 ```
 
-## Run the tests
+## Run automated tests
 
-From this folder, on Windows use `py -3 -m unittest -v`; on Ubuntu use
-`python3 -m unittest -v`.
+**Windows PowerShell:** `.\.venv\Scripts\python.exe -m unittest -v`
+
+**Ubuntu:** `./.venv/bin/python -m unittest -v`

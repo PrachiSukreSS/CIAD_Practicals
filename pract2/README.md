@@ -14,6 +14,9 @@ it does not create a cloud VM.
 - Ubuntu Desktop ISO downloaded from ubuntu.com.
 - Recommended host: at least 8 GB RAM and 30 GB free disk space.
 
+Downloads: [VirtualBox](https://www.virtualbox.org/wiki/Downloads) and
+[Ubuntu Desktop](https://ubuntu.com/download/desktop).
+
 ## Windows host procedure
 
 1. Install VirtualBox for Windows and open it.

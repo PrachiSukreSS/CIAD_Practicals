@@ -1,71 +1,68 @@
-"""Small REST API example implemented with Python's standard library."""
+"""FastAPI example for a small in-memory items microservice."""
 
-import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Lock
-from urllib.parse import urlparse
+
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel, Field
 
 
-items = {}
+class ItemCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class Item(BaseModel):
+    id: int
+    name: str
+
+
+app = FastAPI(title="Items Microservice", version="1.0.0")
+items: dict[int, Item] = {}
 next_id = 1
 items_lock = Lock()
 
 
-class Handler(BaseHTTPRequestHandler):
-    def _send_json(self, status: int, value: object) -> None:
-        body = json.dumps(value).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self) -> None:
-        parts = urlparse(self.path).path.strip("/").split("/")
-        if parts == ["items"]:
-            with items_lock:
-                self._send_json(200, list(items.values()))
-        elif len(parts) == 2 and parts[0] == "items" and parts[1].isdigit():
-            with items_lock:
-                item = items.get(int(parts[1]))
-            self._send_json(200, item) if item else self._send_json(404, {"error": "Not found"})
-        else:
-            self._send_json(404, {"error": "Not found"})
-
-    def do_POST(self) -> None:
-        global next_id
-        if urlparse(self.path).path != "/items":
-            self._send_json(404, {"error": "Not found"})
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            payload = json.loads(self.rfile.read(length))
-        except (ValueError, json.JSONDecodeError):
-            self._send_json(400, {"error": "Request body must be valid JSON"})
-            return
-        name = payload.get("name") if isinstance(payload, dict) else None
-        if not isinstance(name, str) or not name.strip():
-            self._send_json(400, {"error": "A non-empty name is required"})
-            return
-        with items_lock:
-            item = {"id": next_id, "name": name.strip()}
-            items[next_id] = item
-            next_id += 1
-        self._send_json(201, item)
-
-    def do_DELETE(self) -> None:
-        parts = urlparse(self.path).path.strip("/").split("/")
-        if len(parts) != 2 or parts[0] != "items" or not parts[1].isdigit():
-            self._send_json(404, {"error": "Not found"})
-            return
-        with items_lock:
-            item = items.pop(int(parts[1]), None)
-        if item is None:
-            self._send_json(404, {"error": "Not found"})
-            return
-        self._send_json(200, {"deleted": item["id"]})
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
-if __name__ == "__main__":
-    print("Items API listening on http://localhost:8000")
-    HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+@app.get("/items", response_model=list[Item])
+def list_items() -> list[Item]:
+    with items_lock:
+        return list(items.values())
+
+
+@app.post("/items", response_model=Item, status_code=status.HTTP_201_CREATED)
+def create_item(payload: ItemCreate) -> Item:
+    global next_id
+
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Name must contain a non-whitespace character",
+        )
+
+    with items_lock:
+        item = Item(id=next_id, name=name)
+        items[next_id] = item
+        next_id += 1
+    return item
+
+
+@app.get("/items/{item_id}", response_model=Item)
+def get_item(item_id: int) -> Item:
+    with items_lock:
+        item = items.get(item_id)
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+    return item
+
+
+@app.delete("/items/{item_id}")
+def delete_item(item_id: int) -> dict[str, int]:
+    with items_lock:
+        item = items.pop(item_id, None)
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+    return {"deleted": item.id}

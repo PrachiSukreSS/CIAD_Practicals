@@ -14,13 +14,13 @@ if ($LASTEXITCODE -ne 0) {
 docker pull nginx:alpine
 if ($LASTEXITCODE -ne 0) { throw "Image pull failed." }
 
-docker run --detach --name $name --publish 8080:80 nginx:alpine
+docker run --detach --name $name --publish 8081:80 nginx:alpine
 if ($LASTEXITCODE -ne 0) { throw "Container start failed." }
 
 try {
     docker ps --filter "name=$name"
     Start-Sleep -Seconds 2
-    Invoke-WebRequest -Uri "http://localhost:8080" -UseBasicParsing | Select-Object -ExpandProperty StatusCode
+    Invoke-WebRequest -Uri "http://localhost:8081" -UseBasicParsing | Select-Object -ExpandProperty StatusCode
     docker stop $name
     docker ps --all --filter "name=$name"
     docker rm $name

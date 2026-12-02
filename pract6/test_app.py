@@ -1,54 +1,33 @@
-import json
-import threading
 import unittest
-from http.client import HTTPConnection
-from http.server import HTTPServer
+
+from fastapi.testclient import TestClient
 
 import app
 
 
 class ApiTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        app.items.clear()
-        app.next_id = 1
-        cls.server = HTTPServer(("127.0.0.1", 0), app.Handler)
-        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
-        cls.thread.start()
-        cls.port = cls.server.server_port
+    def setUp(self):
+        with app.items_lock:
+            app.items.clear()
+            app.next_id = 1
+        self.client = TestClient(app.app)
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.thread.join()
-        cls.server.server_close()
+    def test_create_list_read_and_delete_item(self):
+        created = self.client.post("/items", json={"name": " Notebook "})
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json(), {"id": 1, "name": "Notebook"})
+        self.assertEqual(self.client.get("/items").json(), [{"id": 1, "name": "Notebook"}])
+        self.assertEqual(self.client.get("/items/1").status_code, 200)
+        self.assertEqual(self.client.delete("/items/1").json(), {"deleted": 1})
+        self.assertEqual(self.client.get("/items/1").status_code, 404)
 
-    def request(self, method, path, body=None):
-        connection = HTTPConnection("127.0.0.1", self.port)
-        encoded = json.dumps(body).encode() if body is not None else None
-        headers = {"Content-Type": "application/json"} if encoded else {}
-        connection.request(method, path, body=encoded, headers=headers)
-        response = connection.getresponse()
-        payload = json.loads(response.read())
-        connection.close()
-        return response.status, payload
+    def test_rejects_empty_name_and_missing_item(self):
+        self.assertEqual(self.client.post("/items", json={"name": " "}).status_code, 422)
+        self.assertEqual(self.client.post("/items", json={}).status_code, 422)
+        self.assertEqual(self.client.get("/items/999").status_code, 404)
 
-    def test_create_read_delete_and_missing_item(self):
-        status, created = self.request("POST", "/items", {"name": "Notebook"})
-        self.assertEqual(status, 201)
-        self.assertEqual(created["name"], "Notebook")
-        self.assertEqual(self.request("GET", "/items/1")[0], 200)
-        self.assertEqual(self.request("DELETE", "/items/1")[0], 200)
-        self.assertEqual(self.request("GET", "/items/1")[0], 404)
-
-    def test_rejects_empty_name_and_invalid_json(self):
-        self.assertEqual(self.request("POST", "/items", {"name": " "})[0], 400)
-        connection = HTTPConnection("127.0.0.1", self.port)
-        connection.request("POST", "/items", body=b"{", headers={"Content-Type": "application/json"})
-        response = connection.getresponse()
-        response.read()
-        connection.close()
-        self.assertEqual(response.status, 400)
+    def test_health_endpoint(self):
+        self.assertEqual(self.client.get("/health").json(), {"status": "ok"})
 
 
 if __name__ == "__main__":
