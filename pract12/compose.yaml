@@ -1,0 +1,30 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "gateway.py"]
+    ports:
+      - "8085:8080"
+    environment:
+      CLIENT_API_KEY: ${CLIENT_API_KEY:?Set CLIENT_API_KEY in the environment}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in the environment}
+      BACKEND_URL: http://backend:8080/orders
+    depends_on:
+      - backend
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "backend.py"]
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in the environment}
+    expose:
+      - "8080"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-practical-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloud-practical-web
+  template:
+    metadata:
+      labels:
+        app: cloud-practical-web
+    spec:
+      containers:
+        - name: web
+          image: nginx:alpine
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-practical-web
+spec:
+  selector:
+    app: cloud-practical-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  type: ClusterIP

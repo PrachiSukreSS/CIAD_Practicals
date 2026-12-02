@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: practical12-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: practical12-backend
+  template:
+    metadata:
+      labels:
+        app: practical12-backend
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: backend
+          image: cloud-practical-secure:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "backend.py"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: INTERNAL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: practical12-keys
+                  key: internal-api-key
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: practical12-backend
+spec:
+  selector:
+    app: practical12-backend
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: practical12-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: practical12-gateway
+  template:
+    metadata:
+      labels:
+        app: practical12-gateway
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: gateway
+          image: cloud-practical-secure:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "gateway.py"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: CLIENT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: practical12-keys
+                  key: client-api-key
+            - name: INTERNAL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: practical12-keys
+                  key: internal-api-key
+            - name: BACKEND_URL
+              value: http://practical12-backend:8080/orders
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: practical12-gateway
+spec:
+  selector:
+    app: practical12-gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
